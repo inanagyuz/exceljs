@@ -1466,7 +1466,7 @@ export interface XlsxReadOptions {
 
 export interface XlsxWriteOptions extends stream.xlsx.WorkbookWriterOptions {
 	/**
-	 * The option passed to JsZip#generateAsync(options)
+	 * ZIP compression method and level for the XLSX document
 	 */
 	zip: Partial<JSZipGeneratorOptions>;
 }

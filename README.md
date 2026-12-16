@@ -1,6 +1,17 @@
-# ExcelJS
+# @agyuz/exceljs
 
-[![Build Status](https://github.com/exceljs/exceljs/actions/workflows/tests.yml/badge.svg?branch=master&event=push)](https://github.com/exceljs/exceljs/actions/workflows/tests.yml)
+This is a maintained fork of [ExcelJS](https://github.com/exceljs/exceljs).
+Upstream has been inactive since 2024. We prioritize security fixes and
+modernizing the build. We cannot guarantee a response to every issue.
+
+The ExcelJS API is unchanged. On Node.js 20 or later, install the fork and
+change the package name in your imports.
+
+```sh
+npm i @agyuz/exceljs
+```
+
+[![Build Status](https://github.com/inanagyuz/exceljs/actions/workflows/tests.yml/badge.svg?branch=master&event=push)](https://github.com/inanagyuz/exceljs/actions/workflows/tests.yml)
 
 Read, manipulate and write spreadsheet data and styles to XLSX and JSON.
 
@@ -13,8 +24,12 @@ Reverse engineered from Excel spreadsheet files as a project.
 # Installation
 
 ```shell
-npm install exceljs
+npm install @agyuz/exceljs
 ```
+
+For TypeScript, install `@types/node` matching your Node.js version as a
+development dependency. This avoids picking up older Node.js declarations
+from the CSV parser.
 
 # New Features!
 
@@ -178,71 +193,21 @@ To be clear, all contributions added to this library will be included in the lib
 # Importing[⬆](#contents)<!-- Link generated with jump2header -->
 
 ```javascript
-const ExcelJS = require('exceljs');
+const ExcelJS = require('@agyuz/exceljs');
 ```
 
-## ES5 Imports[⬆](#contents)<!-- Link generated with jump2header -->
+The legacy `@agyuz/exceljs/dist/es5` import resolves to the same Node.js entry
+point. This fork no longer transpiles the library for older Node.js versions.
 
-To use the ES5 transpiled code, for example for node.js versions older than 10, use the dist/es5 path.
+## Browser bundles
 
-```javascript
-const ExcelJS = require('exceljs/dist/es5');
-```
+Use `dist/exceljs.js` or `dist/exceljs.min.js` to load the global `ExcelJS`
+in modern browsers. The `exceljs.bare.js` and `exceljs.bare.min.js` builds
+omit the core-js polyfills.
 
-**Note:** The ES5 build has an implicit dependency on a number of polyfills which are no longer
- explicitly added by exceljs.
- You will need to add "core-js" and "regenerator-runtime" to your dependencies and
- include the following requires in your code before the exceljs import:
-
-```javascript
-// polyfills required by exceljs
-require('core-js/modules/es.promise');
-require('core-js/modules/es.string.includes');
-require('core-js/modules/es.object.assign');
-require('core-js/modules/es.object.keys');
-require('core-js/modules/es.symbol');
-require('core-js/modules/es.symbol.async-iterator');
-require('regenerator-runtime/runtime');
-
-const ExcelJS = require('exceljs/dist/es5');
-```
-
-For IE 11, you'll also need a polyfill to support unicode regex patterns. For example,
-
-```js
-const rewritePattern = require('regexpu-core');
-const {generateRegexpuOptions} = require('@babel/helper-create-regexp-features-plugin/lib/util');
-
-const {RegExp} = global;
-try {
-  new RegExp('a', 'u');
-} catch (err) {
-  global.RegExp = function(pattern, flags) {
-    if (flags && flags.includes('u')) {
-      return new RegExp(rewritePattern(pattern, flags, generateRegexpuOptions({flags, pattern})));
-    }
-    return new RegExp(pattern, flags);
-  };
-  global.RegExp.prototype = RegExp.prototype;
-}
-```
-
-## Browserify[⬆](#contents)<!-- Link generated with jump2header -->
-
-ExcelJS publishes two browserified bundles inside the dist/ folder:
-
-One with implicit dependencies on core-js polyfills...
 ```html
-<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-polyfill/6.26.0/polyfill.js"></script>
-<script src="exceljs.js"></script>
+<script src="exceljs.min.js"></script>
 ```
-
-And one without...
-```html
-<script src="--your-project's-pollyfills-here--"></script>
-<script src="exceljs.bare.js"></script>
-```
-
 
 # Interface[⬆](#contents)<!-- Link generated with jump2header -->
 
@@ -2376,7 +2341,7 @@ The constructor takes an optional options object with the following fields:
 | filename         | If stream not specified, this field specifies the path to a file to write the XLSX workbook to. |
 | useSharedStrings | Specifies whether to use shared strings in the workbook. Default is `false`. |
 | useStyles        | Specifies whether to add style information to the workbook. Styles can add some performance overhead. Default is `false`. |
-| zip              | [Zip options](https://www.archiverjs.com/global.html#ZipOptions) that ExcelJS internally passes to [Archiver](https://github.com/archiverjs/node-archiver). Default is `undefined`. |
+| zip              | ZIP options include `store`, `zlib.level`, `comment`, `forceLocalTime` and `forceZip64`. |
 
 If neither stream nor filename is specified in the options, the workbook writer will create a StreamBuf object
  that will store the contents of the XLSX workbook in memory.
@@ -2540,6 +2505,8 @@ The following files are pre-bundled and included inside the dist folder.
 
 * exceljs.js
 * exceljs.min.js
+* exceljs.bare.js
+* exceljs.bare.min.js
 
 # Value Types[⬆](#contents)<!-- Link generated with jump2header -->
 
@@ -2850,26 +2817,15 @@ Please note: I have tested ExcelJS with bluebird specifically (since up until re
 
 ## Dist Folder[⬆](#contents)<!-- Link generated with jump2header -->
 
-Before publishing this module, the source code is transpiled and otherwise processed
-before being placed in a dist/ folder.
-This README identifies two files - a browserified bundle and minified version.
-No other contents of the dist/ folder are guaranteed in any way other than the file
-specified as "main" in the package.json
+Run `npm run build` to create the [browser bundles](#browser-bundles) and
+their source maps. Node.js loads the CommonJS source directly.
 
+## Testing the browser build
+
+Run `npm run test:browser` with Chromium installed. Set `CHROME_BIN` to the
+Chrome or Chromium executable if it is not at `/usr/bin/chromium`.
 
 # Known Issues[⬆](#contents)<!-- Link generated with jump2header -->
-
-## Testing with Puppeteer[⬆](#contents)<!-- Link generated with jump2header -->
-
-The test suite included in this lib includes a small script executed in a headless browser
-to validate the bundled packages. At the time of this writing, it appears that
-this test does not play nicely in the Windows Linux subsystem.
-
-For this reason, the browser test can be disabled by the existence of a file named .disable-test-browser
-
-```bash
-sudo apt-get install libfontconfig
-```
 
 ## Splice vs Merge[⬆](#contents)<!-- Link generated with jump2header -->
 

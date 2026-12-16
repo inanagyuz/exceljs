@@ -1,4 +1,4 @@
-import 'regenerator-runtime/runtime';
+import { PassThrough } from 'stream';
 
 import { expect } from 'chai';
 import ExcelJS from '../../index';
@@ -24,17 +24,8 @@ describe('typescript', () => {
     ws.getCell('A1').value = 7;
 
     const wb2 = new ExcelJS.Workbook();
-    const stream = wb2.xlsx.createInputStream();
-    await wb.xlsx.write(stream);
-    stream.end();
-
-    await new Promise((resolve, reject) => {
-      stream.on('done', () => {
-        const ws2 = wb2.getWorksheet('blort');
-        expect(ws2.getCell('A1').value).to.equal(7);
-        resolve();
-      });
-      stream.on('error', reject);
-    })
+    const stream = new PassThrough();
+    await Promise.all([wb2.xlsx.read(stream), wb.xlsx.write(stream)]);
+    expect(wb2.getWorksheet('blort').getCell('A1').value).to.equal(7);
   });
 });

@@ -1,2 +1,2 @@
-import * as ExcelJS from './dist/es5';
+import * as ExcelJS from './';
 export default ExcelJS;
