@@ -1,4 +1,4 @@
-# @inanagyuz/exceljs
+# @agyuz/exceljs
 
 This is a maintained fork of [ExcelJS](https://github.com/exceljs/exceljs).
 Upstream has been inactive since 2024. We prioritize security fixes and
@@ -8,7 +8,7 @@ The ExcelJS API is unchanged. On Node.js 20 or later, install the fork and
 change the package name in your imports.
 
 ```sh
-npm i @inanagyuz/exceljs
+npm i @agyuz/exceljs
 ```
 
 [![Build Status](https://github.com/inanagyuz/exceljs/actions/workflows/tests.yml/badge.svg?branch=master&event=push)](https://github.com/inanagyuz/exceljs/actions/workflows/tests.yml)
@@ -24,7 +24,7 @@ Reverse engineered from Excel spreadsheet files as a project.
 # Installation
 
 ```shell
-npm install @inanagyuz/exceljs
+npm install @agyuz/exceljs
 ```
 
 For TypeScript, install `@types/node` matching your Node.js version as a
@@ -193,10 +193,10 @@ To be clear, all contributions added to this library will be included in the lib
 # Importing[⬆](#contents)<!-- Link generated with jump2header -->
 
 ```javascript
-const ExcelJS = require('@inanagyuz/exceljs');
+const ExcelJS = require('@agyuz/exceljs');
 ```
 
-The legacy `@inanagyuz/exceljs/dist/es5` import resolves to the same Node.js entry
+The legacy `@agyuz/exceljs/dist/es5` import resolves to the same Node.js entry
 point. This fork no longer transpiles the library for older Node.js versions.
 
 ## Browser bundles
