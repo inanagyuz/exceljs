@@ -116,4 +116,18 @@ describe('XLSX ZIP round trips', () => {
       }
     }
   });
+
+  it('loads binary data created in another JavaScript realm', async () => {
+    const vm = require('vm');
+    const workbook = new ExcelJS.Workbook();
+    fill(workbook.addWorksheet('Satış'));
+    const buffer = await workbook.xlsx.writeBuffer();
+    // jsdom, iframes and workers have their own ArrayBuffer constructors.
+    const foreign = vm.runInNewContext('new ArrayBuffer(size)', {size: buffer.length});
+    new Uint8Array(foreign).set(buffer);
+    for (const data of [foreign, vm.runInNewContext('new Uint8Array(data)', {data: foreign})]) {
+      const copy = await new ExcelJS.Workbook().xlsx.load(data);
+      check(copy.getWorksheet('Satış').getRows(1, 2));
+    }
+  });
 });

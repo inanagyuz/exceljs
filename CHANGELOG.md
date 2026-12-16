@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.5.1
+
+- Accept `ArrayBuffer` and typed array input created in another JavaScript realm (jsdom, iframes, workers) in `xlsx.load()`. 4.5.0 rejected it.
+- Publish from GitHub Actions with npm trusted publishing when a `v*` tag is pushed.
+
 ## 4.5.0
 
 - Start the maintained `@agyuz/exceljs` fork from ExcelJS 4.4.0 and upstream changes through `5bed18b`. Change the package name in imports to migrate.
