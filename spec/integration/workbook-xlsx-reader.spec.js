@@ -331,10 +331,10 @@ describe('WorkbookReader', () => {
 
           if (col.isCustomWidth) {
             expect(image.range.tl.colWidth).to.equal(
-              Math.floor(col.width * 10000)
+              Math.round(col.width * 7) * 9525
             );
           } else {
-            expect(image.range.tl.colWidth).to.equal(640000);
+            expect(image.range.tl.colWidth).to.equal(609600);
           }
         });
       });
@@ -346,10 +346,10 @@ describe('WorkbookReader', () => {
 
           if (row.height) {
             expect(image.range.tl.rowHeight).to.equal(
-              Math.floor(row.height * 10000)
+              Math.floor(row.height * 12700)
             );
           } else {
-            expect(image.range.tl.rowHeight).to.equal(180000);
+            expect(image.range.tl.rowHeight).to.equal(ws.properties.defaultRowHeight * 12700);
           }
         });
       });
@@ -378,10 +378,10 @@ describe('WorkbookReader', () => {
 
           if (col.isCustomWidth) {
             expect(image.range.br.colWidth).to.equal(
-              Math.floor(col.width * 10000)
+              Math.round(col.width * 7) * 9525
             );
           } else {
-            expect(image.range.br.colWidth).to.equal(640000);
+            expect(image.range.br.colWidth).to.equal(609600);
           }
         });
       });
@@ -393,10 +393,10 @@ describe('WorkbookReader', () => {
 
           if (row.height) {
             expect(image.range.br.rowHeight).to.equal(
-              Math.floor(row.height * 10000)
+              Math.floor(row.height * 12700)
             );
           } else {
-            expect(image.range.br.rowHeight).to.equal(180000);
+            expect(image.range.br.rowHeight).to.equal(ws.properties.defaultRowHeight * 12700);
           }
         });
       });

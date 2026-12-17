@@ -97,5 +97,19 @@ const expectations = [
 ];
 
 describe('HeaderFooterXform', () => {
+  it('writes first and even page flags only when enabled and keeps schema order', () => {
+    const model = {
+      firstHeader: 'A', firstFooter: 'B', evenHeader: 'C', evenFooter: 'D', oddHeader: 'E', oddFooter: 'F',
+    };
+    const children =
+      '<oddHeader>E</oddHeader><oddFooter>F</oddFooter><evenHeader>C</evenHeader>' +
+      '<evenFooter>D</evenFooter><firstHeader>A</firstHeader><firstFooter>B</firstFooter></headerFooter>';
+    const xform = new HeaderFooterXform();
+    expect(xform.toXml(model)).to.equal(`<headerFooter>${children}`);
+    expect(xform.toXml({...model, differentFirst: true, differentOddEven: true})).to.equal(
+      `<headerFooter differentFirst="1" differentOddEven="1">${children}`
+    );
+  });
+
   testXformHelper(expectations);
 });

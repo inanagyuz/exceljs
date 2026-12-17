@@ -1,3 +1,4 @@
+const {strFromU8, strToU8, unzipSync, zipSync} = require('fflate');
 const fs = require('fs');
 const {promisify} = require('util');
 
@@ -12,6 +13,80 @@ const fsReadFileAsync = promisify(fs.readFile);
 
 describe('Workbook', () => {
   describe('Images', () => {
+    it('preserves explicit and omitted editAs on two-cell anchors', async () => {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Sheet');
+      const id = wb.addImage({filename: IMAGE_FILENAME, extension: 'png'});
+      const range = {tl: {col: 0, row: 0}, br: {col: 1, row: 1}};
+      ws.addImage(id, range);
+      const modes = [undefined, 'twoCell', 'oneCell', 'absolute'];
+      modes.forEach(editAs => ws.addImage(id, {...range, editAs}));
+      const check = buffer => {
+        const xml = strFromU8(unzipSync(buffer)['xl/drawings/drawing1.xml']);
+        expect(xml.match(/<xdr:twoCellAnchor[^>]*>/g)).to.deep.equal([
+          '<xdr:twoCellAnchor editAs="oneCell">',
+          '<xdr:twoCellAnchor>',
+          '<xdr:twoCellAnchor editAs="twoCell">',
+          '<xdr:twoCellAnchor editAs="oneCell">',
+          '<xdr:twoCellAnchor editAs="absolute">',
+        ]);
+      };
+      const buffer = await wb.xlsx.writeBuffer();
+      check(buffer);
+      const loaded = await new ExcelJS.Workbook().xlsx.load(buffer);
+      expect(loaded.worksheets[0].getImages().map(image => image.range.editAs)).to.deep.equal(['oneCell', ...modes]);
+      check(await loaded.xlsx.writeBuffer());
+    });
+
+    it('writes fractional image coordinates as EMU offsets', async () => {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Sheet');
+      ws.columns = [{width: 10}, {width: 100}, {width: 50}];
+      ws.getRow(3).height = 24;
+      ws.getRow(4).height = 30;
+      const id = wb.addImage({filename: IMAGE_FILENAME, extension: 'png'});
+      ws.addImage(id, {tl: {col: 1.5, row: 2.25}, br: {col: 2.5, row: 3.5}});
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const xml = strFromU8(unzipSync(buffer)['xl/drawings/drawing1.xml']);
+      expect(xml).to.include(
+        '<xdr:from><xdr:col>1</xdr:col><xdr:colOff>3333750</xdr:colOff>' +
+          '<xdr:row>2</xdr:row><xdr:rowOff>76200</xdr:rowOff></xdr:from>'
+      );
+      expect(xml).to.include(
+        '<xdr:to><xdr:col>2</xdr:col><xdr:colOff>1666875</xdr:colOff>' +
+          '<xdr:row>3</xdr:row><xdr:rowOff>190500</xdr:rowOff></xdr:to>'
+      );
+
+      const loaded = new ExcelJS.Workbook();
+      await loaded.xlsx.load(buffer);
+      const {tl, br} = loaded.getWorksheet('Sheet').getImages()[0].range;
+      expect([tl.col, tl.row, br.col, br.row]).to.deep.equal([1.5, 2.25, 2.5, 3.5]);
+    });
+
+    for (const missing of [true, false]) {
+      it(`loads cells with ${missing ? 'a missing' : 'an unsupported'} drawing`, async () => {
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('Sheet');
+        ws.getCell('A1').value = 'intact';
+        const id = wb.addImage({filename: IMAGE_FILENAME, extension: 'png'});
+        ws.addImage(id, 'B2:C3');
+        const files = unzipSync(await wb.xlsx.writeBuffer());
+        const part = 'xl/drawings/drawing1.xml';
+        if (missing) {
+          delete files[part];
+        } else {
+          files[part] = strToU8('<wsDr xmlns="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"/>');
+        }
+
+        const loaded = new ExcelJS.Workbook();
+        await loaded.xlsx.load(zipSync(files));
+        const sheet = loaded.getWorksheet('Sheet');
+        expect(sheet.getCell('A1').value).to.equal('intact');
+        expect(sheet.getImages()).to.be.empty;
+      });
+    }
+
     it('stores background image', () => {
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('blort');

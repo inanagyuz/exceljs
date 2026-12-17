@@ -493,6 +493,8 @@ worksheet.headerFooter.firstHeader = "Hello Exceljs";
 worksheet.headerFooter.firstFooter = "Hello World"
 ```
 
+Enable `differentFirst` for `firstHeader` and `firstFooter`, and `differentOddEven` for `evenHeader` and `evenFooter`. Setting the text alone leaves these flags unchanged.
+
 **Supported headerFooter settings**
 
 | Name              | Default   | Description |
@@ -1429,7 +1431,7 @@ Caveat: All the above properties (with the exception of numFmt, which is a strin
  If the style object is later modified before the spreadsheet is serialized, then all entities referencing that style object will be modified too.
  This behaviour is intended to prioritize performance by reducing the number of JS objects created.
  If you want the style objects to be independent, you will need to clone them before assigning them.
- Also, by default, when a document is read from file (or stream) if spreadsheet entities share similar styles, then they will reference the same style object too.
+ After loading a workbook, assigning `cell.font` or another style property affects only that cell. Nested objects can still be shared, so replace `cell.font` instead of modifying `cell.font.color` in place.
 
 ### Number Formats[⬆](#contents)<!-- Link generated with jump2header -->
 
@@ -2017,7 +2019,7 @@ It can have one of the following values:
 
 | Value     | Description |
 | --------- | ----------- |
-| undefined | It specifies the image will be moved and sized with cells |
+| twoCell or explicit `undefined` | Image will be moved and sized with cells |
 | oneCell   | This is the default. Image will be moved with cells but not sized |
 | absolute  | Image will not be moved or sized with cells |
 
@@ -2406,6 +2408,9 @@ await workbook.commit();
 // ... the stream has been written
 ```
 
+When writing to a `PassThrough`, start consuming its output before awaiting `workbook.commit()`.
+If the readable buffer fills up, the stream cannot finish until the consumer reads from it.
+
 ##### Streaming XLSX Reader(#contents)<!-- Link generated with jump2header -->
 
 The streaming XLSX workbook reader is available in the ExcelJS.stream.xlsx namespace.
@@ -2419,7 +2424,7 @@ The constructor takes a required input argument and an optional options argument
 | options.entries       | Specifies whether to emit entries (`'emit'`) or not (`'ignore'`). Default is `'emit'`. |
 | options.sharedStrings | Specifies whether to cache shared strings (`'cache'`), which inserts them into the respective cell values, or whether to emit them (`'emit'`) or ignore them (`'ignore'`), in both of which case the cell value will be a reference to the shared string's index. Default is `'cache'`. |
 | options.hyperlinks    | Specifies whether to cache hyperlinks (`'cache'`), which inserts them into their respective cells, whether to emit them (`'emit'`) or whether to ignore them (`'ignore'`). Default is `'cache'`. |
-| options.styles        | Specifies whether to cache styles (`'cache'`), which inserts them into their respective rows and cells, or whether to ignore them (`'ignore'`). Default is `'cache'`. |
+| options.styles        | Set to `'cache'` to apply row and cell styles and convert date-formatted numbers to `Date` objects. The default (`'ignore'`) leaves dates as Excel serial numbers. |
 | options.worksheets    | Specifies whether to emit worksheets (`'emit'`) or not (`'ignore'`). Default is `'emit'`. |
 
 ```js

@@ -3,14 +3,22 @@ const {createSheetMock} = require('../../utils/index');
 const Anchor = verquire('doc/anchor');
 
 describe('Anchor', () => {
+  it('uses worksheet defaults for fractional offsets', () => {
+    const worksheet = createSheetMock();
+    worksheet.properties = {defaultColWidth: 8.7109375, defaultRowHeight: 20};
+    const anchor = new Anchor(worksheet, {col: 0.5, row: 0.25});
+    expect(anchor.nativeColOff).to.equal(290512);
+    expect(anchor.nativeRowOff).to.equal(63500);
+  });
+
   describe('colWidth', () => {
-    it('should colWidth equals 640000 when worksheet is undefined', () => {
+    it('should colWidth equals 609600 when worksheet is undefined', () => {
       const anchor = new Anchor();
-      expect(anchor.colWidth).to.equal(640000);
+      expect(anchor.colWidth).to.equal(609600);
     });
-    it('should colWidth equals 640000 when column has not set custom width', () => {
+    it('should colWidth equals 609600 when column has not set custom width', () => {
       const anchor = new Anchor(createSheetMock());
-      expect(anchor.colWidth).to.equal(640000);
+      expect(anchor.colWidth).to.equal(609600);
     });
     it('should colWidth equals column width', () => {
       const worksheet = createSheetMock();
@@ -18,26 +26,24 @@ describe('Anchor', () => {
       worksheet.addColumn(anchor.nativeCol + 1, {
         width: 10,
       });
-      expect(anchor.colWidth).to.equal(
-        worksheet.getColumn(anchor.nativeCol + 1).width * 10000
-      );
+      expect(anchor.colWidth).to.equal(70 * 9525);
     });
   });
   describe('rowHeight', () => {
-    it('should rowHeight equals 180000 when worksheet is undefined', () => {
+    it('should rowHeight equals 190500 when worksheet is undefined', () => {
       const anchor = new Anchor();
-      expect(anchor.rowHeight).to.equal(180000);
+      expect(anchor.rowHeight).to.equal(190500);
     });
-    it('should rowHeight equals 180000 when row has not set height', () => {
+    it('should rowHeight equals 190500 when row has not set height', () => {
       const anchor = new Anchor(createSheetMock());
-      expect(anchor.rowHeight).to.equal(180000);
+      expect(anchor.rowHeight).to.equal(190500);
     });
     it('should rowHeight equals row height', () => {
       const worksheet = createSheetMock();
       worksheet.getRow(1).height = 10;
 
       const anchor = new Anchor(worksheet);
-      expect(anchor.rowHeight).to.equal(worksheet.getRow(1).height * 10000);
+      expect(anchor.rowHeight).to.equal(10 * 12700);
     });
   });
   describe('resize worksheet`s cells', () => {

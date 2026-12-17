@@ -15,6 +15,40 @@ const richTextSampleA1 = require('../data/rich-text-sample-a1.json');
 
 describe('Workbook', () => {
   describe('Styles', () => {
+    [false, true].forEach(reload => {
+      it(`isolates cell style assignments ${reload ? 'after loading' : 'with inherited styles'}`, async () => {
+        const wb = new ExcelJS.Workbook();
+        let ws = wb.addWorksheet('Sheet');
+        ws.getColumn(1).numFmt = '0.00';
+        ws.getRow(1).font = {italic: true};
+        ws.getRow(2).font = {italic: true};
+        ws.getCell('A1').value = 1;
+        ws.getCell('A2').value = 2;
+        if (reload) {
+          ws = (await new ExcelJS.Workbook().xlsx.load(await wb.xlsx.writeBuffer())).worksheets[0];
+        }
+        const cell = ws.getCell('A1');
+        cell.font = {bold: true};
+        cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FFFF0000'}};
+        cell.border = {top: {style: 'thin'}};
+        cell.alignment = {horizontal: 'right'};
+        cell.numFmt = '0%';
+        const check = sheet => {
+          expect(sheet.getCell('A1').font.bold).to.equal(true);
+          expect(sheet.getCell('A1').numFmt).to.equal('0%');
+          const other = sheet.getCell('A2');
+          expect(other.font.italic).to.equal(true);
+          expect(other.numFmt).to.equal('0.00');
+          expect(other.fill && other.fill.pattern).not.to.equal('solid');
+          expect(other.border && other.border.top).to.be.undefined();
+          expect(other.alignment).to.be.undefined();
+        };
+        check(ws);
+        const saved = await new ExcelJS.Workbook().xlsx.load(await ws.workbook.xlsx.writeBuffer());
+        check(saved.worksheets[0]);
+      });
+    });
+
     it('row styles and columns properly', () => {
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('blort');

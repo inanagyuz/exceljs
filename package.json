@@ -1,6 +1,6 @@
 {
   "name": "@agyuz/exceljs",
-  "version": "4.5.1",
+  "version": "4.5.2",
   "description": "Excel Workbook Manager - Read and Write xlsx and csv Files.",
   "private": false,
   "license": "MIT",
@@ -79,9 +79,7 @@
     "dayjs": "^1.8.34",
     "fast-csv": "^4.3.1",
     "fflate": "^0.8.4",
-    "readable-stream": "^3.6.0",
-    "saxes": "^5.0.1",
-    "tmp": "^0.2.0"
+    "saxes": "^5.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -106,6 +104,7 @@
     "mocha": "^12.0.3",
     "playwright-core": "^1.66.0",
     "process": "^0.11.10",
+    "readable-stream": "^3.6.0",
     "sax": "^1.4.1",
     "string_decoder": "^1.3.0",
     "ts-node": "^10.9.2",

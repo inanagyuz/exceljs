@@ -319,6 +319,13 @@ export interface DataValidation {
 	showInputMessage?: boolean;
 }
 
+export interface DataValidations {
+	model: { [address: string]: DataValidation | undefined };
+	add(address: string, validation: DataValidation): DataValidation;
+	find(address: string): DataValidation | undefined;
+	remove(address: string): void;
+}
+
 export declare enum ErrorValue {
 	NotApplicable = '#N/A',
 	Ref = '#REF!',
@@ -343,7 +350,7 @@ export interface CellRichTextValue {
 }
 
 export interface CellHyperlinkValue {
-	text: string;
+	text: string | CellRichTextValue;
 	hyperlink: string;
 	tooltip?: string;
 }
@@ -912,13 +919,15 @@ export class Anchor implements IAnchor {
 
 	constructor(model?: IAnchor | object);
 }
+export type ImageAnchor = Anchor | ({ col: number; row: number } & Partial<IAnchor>);
+
 export interface ImageRange {
-	tl: Anchor;
-	br: Anchor;
+	tl: ImageAnchor;
+	br: ImageAnchor;
 }
 
 export interface ImagePosition {
-	tl: { col: number; row: number };
+	tl: ImageAnchor;
 	ext: { width: number; height: number };
 }
 
@@ -972,6 +981,8 @@ export interface Range extends Location {
 		row: number;
 		col: number;
 	}>): boolean;
+
+	forEachAddress(callback: (address: string, row: number, col: number) => void): void;
 }
 
 export interface RowBreak {
@@ -1127,6 +1138,11 @@ export interface Worksheet {
 	 * Apply an auto filter to your worksheet.
 	 */
 	autoFilter?: AutoFilter;
+
+	/**
+	 * Data validations on the worksheet
+	 */
+	dataValidations: DataValidations;
 
 	destroy(): void;
 
@@ -1342,7 +1358,10 @@ export interface Worksheet {
 	getImages(): Array<{
 		type: 'image',
 		imageId: string;
-		range: ImageRange;
+		range: {
+			tl: Anchor;
+			br: Anchor;
+		};
 	}>;
 
 	commit(): void;
@@ -1409,8 +1428,8 @@ export interface WorksheetProperties {
  	 * The outline properties which controls how it will summarize rows and columns
    	 */
 	outlineProperties: {
-		summaryBelow: boolean,
-		summaryRight: boolean,
+		summaryBelow?: boolean,
+		summaryRight?: boolean,
 	};
 	/**
 	 * Default row height (default: 15)
@@ -1652,6 +1671,7 @@ export interface CellMatrix {
 }
 
 export interface DefinedNamesRanges {
+	localSheetId?: number;
 	name: string;
 	ranges: string[];
 }
@@ -2016,7 +2036,7 @@ export namespace stream {
 		class WorkbookReader extends Workbook {
 			constructor(input: string | import('stream').Stream, options: Partial<WorkbookStreamReaderOptions>);
 			read(): Promise<void>;
-			[Symbol.asyncIterator](): AsyncGenerator<WorksheetReader>;
+			[Symbol.asyncIterator](): AsyncIterableIterator<WorksheetReader>;
 			parse(): AsyncIterator<any>;
 		}
 
@@ -2030,7 +2050,7 @@ export namespace stream {
 		class WorksheetReader {
 			constructor(options: WorksheetReaderOptions);
 			read(): Promise<void>;
-			[Symbol.asyncIterator](): AsyncGenerator<Row>;
+			[Symbol.asyncIterator](): AsyncIterableIterator<Row>;
 			parse(): AsyncIterator<Array<any>>;
 			dimensions(): number;
 			columns(): number;

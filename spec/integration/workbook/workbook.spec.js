@@ -1,3 +1,4 @@
+const {strFromU8, unzipSync} = require('fflate');
 const testUtils = require('../../utils/index');
 
 const ExcelJS = verquire('exceljs');
@@ -10,6 +11,26 @@ const TEST_CSV_FILE_NAME = './spec/out/wb.test.csv';
 
 describe('Workbook', () => {
   describe('Serialise', () => {
+    for (const streaming of [false, true]) {
+      it(`orders sheet properties with the ${streaming ? 'streaming' : 'document'} writer`, async () => {
+        const wb = streaming ? new ExcelJS.stream.xlsx.WorkbookWriter() : new ExcelJS.Workbook();
+        wb.addWorksheet('Sheet', {
+          properties: {outlineProperties: {summaryBelow: false}},
+          pageSetup: {fitToPage: true},
+        });
+        if (streaming) await wb.commit();
+        const buffer = streaming ? wb.stream.read() : await wb.xlsx.writeBuffer();
+        const xml = strFromU8(unzipSync(buffer)['xl/worksheets/sheet1.xml']);
+        expect(xml).to.include('<sheetPr><outlinePr summaryBelow="0"/><pageSetUpPr fitToPage="1"/></sheetPr>');
+
+        const loaded = new ExcelJS.Workbook();
+        await loaded.xlsx.load(buffer);
+        const sheet = loaded.getWorksheet('Sheet');
+        expect(sheet.properties.outlineProperties.summaryBelow).to.equal(false);
+        expect(sheet.pageSetup.fitToPage).to.equal(true);
+      });
+    }
+
     it('xlsx file', () => {
       const wb = testUtils.createTestBook(new ExcelJS.Workbook(), 'xlsx');
 

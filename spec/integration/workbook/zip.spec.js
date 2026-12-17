@@ -1,4 +1,7 @@
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const {PassThrough} = require('readable-stream');
 const {Readable, Writable} = require('stream');
 const {unzipSync} = require('fflate');
 const ExcelJS = verquire('exceljs');
@@ -6,6 +9,10 @@ const ExcelJS = verquire('exceljs');
 const date = new Date('2026-12-17T00:00:00.000Z');
 const format = 'dd/mm/yyyy';
 const text = 'Ağyüz 📊'.repeat(1000);
+
+function tempDirs() {
+  return fs.readdirSync(os.tmpdir()).filter(name => name.startsWith(`exceljs-${process.pid}-`));
+}
 
 function fill(sheet) {
   const header = sheet.addRow(['Başlık', 'Sayı', 'Tarih']);
@@ -77,7 +84,29 @@ describe('XLSX ZIP round trips', () => {
     await assert.rejects(writer.commit(), /output failure/);
   });
 
+  for (const stopEarly of [false, true]) {
+    it(`cleans up deferred worksheets on ${stopEarly ? 'early exit' : 'completion'}`, async () => {
+      const writer = new ExcelJS.stream.xlsx.WorkbookWriter();
+      fill(writer.addWorksheet('First'));
+      fill(writer.addWorksheet('Second'));
+      await writer.commit();
+      const input = new PassThrough();
+      input.end(writer.stream.read());
+      const before = tempDirs();
+      let count = 0;
+      for await (const sheet of new ExcelJS.stream.xlsx.WorkbookReader(input)) {
+        count++;
+        expect(tempDirs()).to.have.length(before.length + 1);
+        if (stopEarly) break;
+        await sheet.read();
+      }
+      expect(count).to.equal(stopEarly ? 1 : 2);
+      expect(tempDirs()).to.deep.equal(before);
+    });
+  }
+
   it('rejects a broken streamed workbook without an unhandled temp file error', async () => {
+    const before = tempDirs();
     const errors = [];
     const onError = error => errors.push(error);
     process.on('uncaughtException', onError);
@@ -91,6 +120,7 @@ describe('XLSX ZIP round trips', () => {
       process.off('uncaughtException', onError);
     }
     expect(errors).to.deep.equal([]);
+    expect(tempDirs()).to.deep.equal(before);
   });
 
   it('marks data descriptors in both local and central headers', async () => {

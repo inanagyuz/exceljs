@@ -89,7 +89,7 @@ const expectations = [
       outlineProperties: {summaryBelow: false},
     },
     xml:
-      '<sheetPr><pageSetUpPr fitToPage="1"/><outlinePr summaryBelow="0"/></sheetPr>',
+      '<sheetPr><outlinePr summaryBelow="0"/><pageSetUpPr fitToPage="1"/></sheetPr>',
     parsedModel: {
       pageSetup: {fitToPage: true},
       outlineProperties: {summaryBelow: false},
@@ -119,4 +119,15 @@ const expectations = [
 
 describe('SheetPropertiesXform', () => {
   testXformHelper(expectations);
+
+  it('renders sheet properties in schema order', () => {
+    const xml = new SheetPropertiesXform().toXml({
+      tabColor: {argb: 'FFFF0000'},
+      outlineProperties: {summaryBelow: false},
+      pageSetup: {fitToPage: true},
+    });
+    expect(xml).to.equal(
+      '<sheetPr><tabColor rgb="FFFF0000"/><outlinePr summaryBelow="0"/><pageSetUpPr fitToPage="1"/></sheetPr>'
+    );
+  });
 });
